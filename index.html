@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operation Sunshine — Project Tampa</title>
+<style>
+  :root{
+    --bg:#07090f; --panel:#0b101c; --panel2:#0e1626; --line:#1d2c47;
+    --cyan:#37c8f5; --blue:#2e7bff; --orange:#ff9a3d; --amber:#ffc46b;
+    --text:#e8eef7; --muted:#8fa3bd; --green:#3ddc84;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:"Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; overflow-x:hidden;}
+  .hud-top{display:flex; justify-content:space-between; align-items:center; padding:14px 28px; border-bottom:1px solid var(--line); letter-spacing:.18em; font-size:12px; color:var(--muted); text-transform:uppercase;}
+  .hud-top .brand{color:var(--cyan); font-weight:700;}
+  .pill{border:1px solid var(--green); color:var(--green); border-radius:999px; padding:4px 12px; font-size:11px; letter-spacing:.14em;}
+  .hero{position:relative; text-align:center; padding:72px 20px 0; background:radial-gradient(ellipse 80% 55% at 50% 108%, rgba(255,122,45,.40), rgba(255,60,90,.13) 45%, transparent 70%);}
+  .hero .kicker{letter-spacing:.34em; font-size:12px; color:var(--amber); text-transform:uppercase;}
+  .hero h1{font-size:clamp(52px, 10vw, 118px); font-weight:800; line-height:.98; margin:14px 0 6px; background:linear-gradient(180deg,#fff 25%, var(--amber) 68%, var(--orange)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .hero .coords{color:var(--muted); letter-spacing:.26em; font-size:12px; text-transform:uppercase;}
+  .hero .tag{max-width:640px; margin:22px auto 0; color:#c7d3e4; font-size:17px; line-height:1.55;}
+  .sun-wrap{display:flex; justify-content:center; margin-top:8px;}
+  canvas#sunset{display:block; width:min(920px, 94vw); height:auto;}
+  .wrap{max-width:1060px; margin:0 auto; padding:34px 20px 70px;}
+  .section-title{letter-spacing:.3em; font-size:12px; color:var(--cyan); text-transform:uppercase; margin:44px 0 16px; display:flex; align-items:center; gap:14px;}
+  .section-title::after{content:""; flex:1; height:1px; background:var(--line);}
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px;}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:14px; padding:20px;}
+  .card .num{font-size:32px; font-weight:800; color:#fff;}
+  .card .num span{color:var(--amber);}
+  .card .lbl{margin-top:6px; color:var(--muted); font-size:13.5px; line-height:1.5;}
+  .sim{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:16px; padding:26px;}
+  .sim-grid{display:grid; grid-template-columns:1fr 1fr; gap:26px;}
+  @media (max-width:720px){ .sim-grid{grid-template-columns:1fr;} }
+  .ctl label{display:flex; justify-content:space-between; font-size:13px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; margin-bottom:8px;}
+  .ctl label b{color:#fff; font-size:15px; letter-spacing:0;}
+  input[type=range]{width:100%; accent-color:var(--orange); height:28px;}
+  .readout{text-align:center; padding:8px 0 2px;}
+  .readout .big{font-size:clamp(30px,5vw,44px); font-weight:800; color:#fff;}
+  .readout .big span{color:var(--amber);}
+  .readout .sub{color:var(--muted); margin-top:6px; font-size:14px; line-height:1.55;}
+  .note{color:var(--muted); font-size:12.5px; line-height:1.6; margin-top:14px;}
+  .missions{display:grid; gap:10px;}
+  .mission{display:flex; gap:14px; align-items:flex-start; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; cursor:pointer; transition:border-color .15s;}
+  .mission:hover{border-color:var(--cyan);}
+  .mission input{margin-top:3px; width:18px; height:18px; accent-color:var(--green);}
+  .mission .t{font-weight:700; font-size:15.5px;}
+  .mission .d{color:var(--muted); font-size:13.5px; margin-top:2px; line-height:1.5;}
+  .mission.done .t{color:var(--green); text-decoration:line-through;}
+  .progress{height:8px; background:#101a2e; border-radius:99px; overflow:hidden; margin-top:14px;}
+  .progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--blue),var(--cyan),var(--amber)); transition:width .4s;}
+  footer{border-top:1px solid var(--line); padding:22px; text-align:center; color:var(--muted); font-size:12.5px; letter-spacing:.12em; text-transform:uppercase;}
+  footer b{color:var(--cyan);}
+</style>
+</head>
+<body>
+  <div class="hud-top">
+    <div><span class="brand">J.A.R.V.I.S.</span> &nbsp;//&nbsp; PERSONAL MISSION FILE 001</div>
+    <div class="pill">MISSION STATUS: ACTIVE</div>
+  </div>
+
+  <section class="hero">
+    <div class="kicker">Operation Sunshine</div>
+    <h1>TAMPA</h1>
+    <div class="coords">27.9506° N &nbsp;·&nbsp; 82.4572° W &nbsp;·&nbsp; Gulf Coast, Florida</div>
+    <p class="tag">Every operation needs a <em>why</em>. This one is yours, sir — nice weather, no worries,
+    sunsets over the bay, and family already on the ground. This board turns the idea into a mission with numbers.</p>
+    <div class="sun-wrap"><canvas id="sunset" width="920" height="300"></canvas></div>
+  </section>
+
+  <div class="wrap">
+    <div class="section-title">Why Tampa — The Brief</div>
+    <div class="cards">
+      <div class="card"><div class="num">$1,747<span>/mo</span></div><div class="lbl">Average 1BR rent in Tampa — vs ~$2,082 in the Methuen / North Shore market. Same life, smaller bill. <em>(Market averages, late 2026.)</em></div></div>
+      <div class="card"><div class="num">0<span>%</span></div><div class="lbl">Florida state income tax — vs 5% in Massachusetts. At a $75–90K salary that's roughly <b style="color:#fff">~$4,000 a year</b> that stays in your pocket.</div></div>
+      <div class="card"><div class="num">70<span>°F</span></div><div class="lbl">A typical January afternoon in Tampa — while Wakefield is scraping ice off the windshield. You said it yourself: the weather and the sunsets.</div></div>
+      <div class="card"><div class="num">1 <span>mom</span></div><div class="lbl">Already living there. You wouldn't be landing in a strange city — you'd be coming home to family, with a local guide from day one.</div></div>
+    </div>
+
+    <div class="section-title">Move Fund — Run The Numbers</div>
+    <div class="sim">
+      <div class="sim-grid">
+        <div>
+          <div class="ctl">
+            <label>Monthly set-aside <b id="moVal">$150</b></label>
+            <input type="range" id="mo" min="25" max="800" step="25" value="150">
+          </div>
+          <div class="ctl" style="margin-top:18px;">
+            <label>Move fund target <b id="tgVal">$7,500</b></label>
+            <input type="range" id="tg" min="3000" max="15000" step="500" value="7500">
+          </div>
+          <p class="note">Target covers the usual landing costs — first month, deposit, the drive down, and a cushion.
+          Slide both and watch the date move. Small and steady beats big and never.</p>
+        </div>
+        <div class="readout">
+          <div class="big" id="monthsOut">50 <span>months</span></div>
+          <div class="sub" id="dateOut">Move-ready around <b style="color:#fff">February 2031</b></div>
+          <div class="sub" style="margin-top:12px;">And once you're there: an estimated <b style="color:#fff">~$650/mo</b> in lower living costs
+          (rent delta + no state income tax, market averages) starts working <em>for</em> you instead of against you.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Mission Checklist</div>
+    <div class="missions" id="missions">
+      <label class="mission"><input type="checkbox" data-k="scout"><div><div class="t">Scout it in person</div><div class="d">A long weekend in Tampa — neighborhoods, the drive to the water, sunset on Bayshore Blvd. Confirm the dream matches the ground truth. (Bonus: Mom's cooking.)</div></div></label>
+      <label class="mission"><input type="checkbox" data-k="job"><div><div class="t">Make the income portable</div><div class="d">A remote role — or a Florida-based one — is the bridge. The software-engineer pivot already points this way; DispatchBoard is exhibit A.</div></div></label>
+      <label class="mission"><input type="checkbox" data-k="fund"><div><div class="t">Build the move fund</div><div class="d">Use the simulator above. Pick a monthly number that survives real life, then let it run on autopilot like the loan payments do.</div></div></label>
+      <label class="mission"><input type="checkbox" data-k="timing"><div><div class="t">Pick the window</div><div class="d">Lease timing, notice at work, the drive down I-95. Missions run on schedules — this one gets a date once the fund and the job line up.</div></div></label>
+      <label class="mission"><input type="checkbox" data-k="land"><div><div class="t">Land</div><div class="d">Keys in hand, boxes inside, first evening on the water. Operation Sunshine complete — new home base established.</div></div></label>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+    <p class="note" id="progText">0 of 5 milestones complete. Every finished mission started as a list like this one.</p>
+
+    <div class="section-title">Standing Reminder</div>
+    <div class="card" style="text-align:center; padding:28px;">
+      <div style="font-size:19px; line-height:1.6;">The loan's payoff date doesn't have to be the move date.<br>
+      <span style="color:var(--amber); font-weight:700;">The mission can start before the anchor is fully raised.</span></div>
+      <div class="lbl" style="margin-top:10px;">Cheaper ground + no state tax means Tampa doesn't just feel better — it can make the rest of the math easier once you're there.</div>
+    </div>
+  </div>
+
+  <footer>Built by <b>J.A.R.V.I.S.</b> for E.M. &nbsp;·&nbsp; The mission is the why &nbsp;·&nbsp; Est. Dec 2026</footer>
+
+<script>
+  // --- Animated sunset over the bay ---
+  const c = document.getElementById('sunset'), x = c.getContext('2d');
+  const W = c.width, H = c.height;
+  function sky(){
+    const g = x.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#0a1226'); g.addColorStop(.45,'#3a2b52');
+    g.addColorStop(.72,'#b84a5e'); g.addColorStop(1,'#ff8b3d');
+    x.fillStyle = g; x.fillRect(0,0,W,H);
+    x.fillStyle = 'rgba(255,255,255,.75)';
+    [[60,30],[150,64],[300,24],[520,44],[700,26],[830,60],[410,70],[880,110],[40,120],[640,96]].forEach(([sx,sy],i)=>{
+      x.globalAlpha = .25 + .45*Math.abs(Math.sin(Date.now()/1400 + i)); x.fillRect(sx,sy,2,2);
+    });
+    x.globalAlpha = 1;
+  }
+  function draw(t){
+    sky();
+    const horizon = H*0.66, drop = Math.sin(t/2600)*5;
+    const sg = x.createRadialGradient(W/2,horizon+drop,8, W/2,horizon+drop,120);
+    sg.addColorStop(0,'rgba(255,214,140,.95)'); sg.addColorStop(.35,'rgba(255,150,70,.55)'); sg.addColorStop(1,'rgba(255,120,60,0)');
+    x.fillStyle = sg; x.beginPath(); x.arc(W/2,horizon+drop,120,0,7); x.fill();
+    x.fillStyle = '#ffd98c'; x.beginPath(); x.arc(W/2,horizon+drop,44,Math.PI,0); x.fill();
+    x.fillStyle = '#081020'; x.fillRect(0,horizon,W,H-horizon);
+    x.strokeStyle = 'rgba(255,170,90,.5)'; x.lineWidth = 2;
+    for(let i=0;i<26;i++){
+      const y = horizon + 8 + i*4.4, wdt = 26 + 60*Math.abs(Math.sin(i*1.7 + t/900));
+      x.globalAlpha = .16 + .3*Math.abs(Math.sin(t/700 + i));
+      x.beginPath(); x.moveTo(W/2 - wdt/2 + Math.sin(t/1200+i)*6, y); x.lineTo(W/2 + wdt/2, y); x.stroke();
+    }
+    x.globalAlpha = 1; x.fillStyle = '#04070d';
+    const bl = (bx,s)=>{ x.fillRect(bx,horizon-34*s,16*s,34*s); x.fillRect(bx+20*s,horizon-52*s,13*s,52*s); x.fillRect(bx+38*s,horizon-26*s,20*s,26*s); };
+    bl(28,.9); bl(120,.65); bl(W-120,.8); bl(W-64,.6);
+    x.fillStyle = '#04070d';
+    x.beginPath(); x.moveTo(0,horizon); x.quadraticCurveTo(70,horizon-26,150,horizon); x.fill();
+    x.beginPath(); x.moveTo(W,horizon); x.quadraticCurveTo(W-80,horizon-30,W-170,horizon); x.fill();
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // --- Move fund simulator ---
+  const mo = document.getElementById('mo'), tg = document.getElementById('tg');
+  const fmt = n => '$' + n.toLocaleString('en-US');
+  function sim(){
+    document.getElementById('moVal').textContent = fmt(+mo.value);
+    document.getElementById('tgVal').textContent = fmt(+tg.value);
+    const months = Math.ceil(+tg.value / +mo.value);
+    const d = new Date(); d.setMonth(d.getMonth() + months);
+    const when = d.toLocaleDateString('en-US',{month:'long', year:'numeric'});
+    document.getElementById('monthsOut').innerHTML = months + ' <span>month' + (months===1?'':'s') + '</span>';
+    document.getElementById('dateOut').innerHTML = 'Move-ready around <b style="color:#fff">' + when + '</b>';
+  }
+  mo.addEventListener('input', sim); tg.addEventListener('input', sim); sim();
+
+  // --- Mission checklist (saved in your browser) ---
+  const boxes = [...document.querySelectorAll('#missions input')];
+  function paint(){
+    let done = 0;
+    boxes.forEach(b=>{
+      b.checked = localStorage.getItem('tampa-'+b.dataset.k) === '1';
+      b.closest('.mission').classList.toggle('done', b.checked);
+      if(b.checked) done++;
+    });
+    document.getElementById('prog').style.width = (done/boxes.length*100) + '%';
+    document.getElementById('progText').textContent = done + ' of ' + boxes.length + ' milestones complete.' +
+      (done===boxes.length ? ' Operation Sunshine: ready for the final order, sir.' : ' Every finished mission started as a list like this one.');
+  }
+  boxes.forEach(b => b.addEventListener('change', ()=>{ localStorage.setItem('tampa-'+b.dataset.k, b.checked?'1':'0'); paint(); }));
+  paint();
+</script>
+</body>
+</html>
